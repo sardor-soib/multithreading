@@ -49,3 +49,7 @@ The `synchronized` keyword is used in the `Storage` methods to ensure that only 
 
 - Includes JUnit 5 tests to verify correct producer-consumer behavior.
 - Example: 10 producers and 2 consumers, with assertions on final storage state.
+
+## Analysis
+- Results of the analysis of the program's execution saved as application.log file in the root directory of the project.
+- For analysis used multiplied operations (producing 100,000,000 and consuming 499,999,960) for observability .
