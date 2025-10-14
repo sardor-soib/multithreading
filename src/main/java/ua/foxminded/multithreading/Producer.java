@@ -5,17 +5,20 @@ import org.slf4j.LoggerFactory;
 
 public class Producer implements Runnable {
 
-    private final Storage storage;
     private final Logger log = LoggerFactory.getLogger(Producer.class);
 
-    Producer(Storage storage) {
+    private final Storage storage;
+    private final int produceLimit; // max goods a producer can produce
+
+    Producer(Storage storage, int produceLimit) {
         this.storage = storage;
+        this.produceLimit = produceLimit;
     }
 
     @Override
     public void run() {
         try {
-            for (int i = 0; i < 100; i++) { // each producer produces 100 goods
+            for (int i = 0; i < produceLimit; i++) {
                 storage.addGood();
             }
         } catch (InterruptedException e) {

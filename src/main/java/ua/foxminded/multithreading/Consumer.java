@@ -5,19 +5,20 @@ import org.slf4j.LoggerFactory;
 
 public class Consumer implements Runnable {
 
+    private final Storage storage;
+    private final int consumeLimit; // max goods a consumer can consume
     Logger logger = LoggerFactory.getLogger(Consumer.class);
 
-    private final Storage storage;
-
-    Consumer (Storage storage) {
+    Consumer(Storage storage, int consumeLimit) {
         this.storage = storage;
+        this.consumeLimit = consumeLimit;
     }
 
     @Override
     public void run() {
 
         try {
-            for (int i = 0; i < 460; i++) { // each consumer consumes 460 goods
+            for (int i = 0; i < consumeLimit; i++) { // each consumer consumes 460 goods
                 storage.getGood();
             }
         } catch (InterruptedException e) {

@@ -2,13 +2,17 @@ package ua.foxminded.multithreading;
 
 public class Storage {
 
-    private static final int minValue = 0;
-    private static final int maxValue = 100;
-
+    private final int minValue;
+    private final int maxValue;
     private int itemsNumber = 0;
 
+    Storage(int minValue, int maxValue) {
+        this.minValue = minValue;
+        this.maxValue = maxValue;
+    }
+
     public synchronized void addGood() throws InterruptedException {
-        if (itemsNumber == maxValue) {
+        if (itemsNumber >= maxValue) {
             wait();
         }
         itemsNumber++;
@@ -16,7 +20,7 @@ public class Storage {
     }
 
     public synchronized void getGood() throws InterruptedException {
-        if (itemsNumber == minValue) {
+        if (itemsNumber <= minValue) {
             wait();
         }
         itemsNumber--;

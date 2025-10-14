@@ -3,40 +3,47 @@ package ua.foxminded.multithreading;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
-import java.util.*;
+import java.util.ArrayList;
+import java.util.List;
 
 public class ProducerConsumerSimulation {
 
     private static final Logger log = LoggerFactory.getLogger(ProducerConsumerSimulation.class);
+    private final int producerCount;
+    private final int consumerCount;
 
-    public static void run(){
+    public ProducerConsumerSimulation(int producerCount, int consumerCount) {
+        this.producerCount = producerCount;
+        this.consumerCount = consumerCount;
+    }
 
-        Storage storage = new Storage();
+    public void run() {
+
+        Storage storage = new Storage(0, 100);
 
         List<Thread> threads = new ArrayList<>();
 
         log.info("Goods in storage: {}", storage.getItemsNumber());
         final Long startTime = System.currentTimeMillis();
 
-        for (int i = 0; i < 10; i++) {
-            Thread thread = new Thread(new Producer(storage), "Producer-" + i);
+        for (int i = 0; i < producerCount; i++) {
+            Thread thread = new Thread(new Producer(storage, 100), "Producer-" + i);
             threads.add(thread);
         }
 
-        for (int i = 0; i < 2; i++) {
-            Thread thread = new Thread(new Consumer(storage), "Consumer-" + i);
+        for (int i = 0; i < consumerCount; i++) {
+            Thread thread = new Thread(new Consumer(storage, 460), "Consumer-" + i);
             threads.add(thread);
         }
 
-        for (Thread thread : threads){
+        for (Thread thread : threads) {
             thread.start();
             log.info("{} started", thread.getName());
         }
 
-
         try {
             for (Thread thread : threads) thread.join();
-        } catch (InterruptedException e){
+        } catch (InterruptedException e) {
             log.error("Main thread was interrupted");
         }
 
