@@ -9,17 +9,28 @@ import java.util.List;
 public class ProducerConsumerSimulation {
 
     private static final Logger log = LoggerFactory.getLogger(ProducerConsumerSimulation.class);
+
+    private final int storageMinValue;
+    private final int storageMaxValue;
+    private final int produceLimit;
+    private final int consumeLimit;
     private final int producerCount;
     private final int consumerCount;
 
-    public ProducerConsumerSimulation(int producerCount, int consumerCount) {
+    Storage storage;
+
+    public ProducerConsumerSimulation(int storageMinValue, int storageMaxValue, int produceLimit, int consumeLimit, int producerCount, int consumerCount) {
+        this.storageMinValue = storageMinValue;
+        this.storageMaxValue = storageMaxValue;
+        this.produceLimit = produceLimit;
+        this.consumeLimit = consumeLimit;
         this.producerCount = producerCount;
         this.consumerCount = consumerCount;
     }
 
     public void run() {
 
-        Storage storage = new Storage(0, 100);
+        storage = new Storage(storageMinValue, storageMaxValue);
 
         List<Thread> threads = new ArrayList<>();
 
@@ -27,12 +38,12 @@ public class ProducerConsumerSimulation {
         final Long startTime = System.currentTimeMillis();
 
         for (int i = 0; i < producerCount; i++) {
-            Thread thread = new Thread(new Producer(storage, 100), "Producer-" + i);
+            Thread thread = new Thread(new Producer(storage, produceLimit), "Producer-" + i);
             threads.add(thread);
         }
 
         for (int i = 0; i < consumerCount; i++) {
-            Thread thread = new Thread(new Consumer(storage, 460), "Consumer-" + i);
+            Thread thread = new Thread(new Consumer(storage, consumeLimit), "Consumer-" + i);
             threads.add(thread);
         }
 
