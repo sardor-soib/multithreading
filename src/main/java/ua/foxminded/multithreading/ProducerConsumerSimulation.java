@@ -3,8 +3,9 @@ package ua.foxminded.multithreading;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
-import java.util.ArrayList;
-import java.util.List;
+import java.util.concurrent.LinkedBlockingQueue;
+import java.util.concurrent.ThreadPoolExecutor;
+import java.util.concurrent.TimeUnit;
 
 public class ProducerConsumerSimulation {
 
@@ -32,34 +33,38 @@ public class ProducerConsumerSimulation {
 
         storage = new Storage(storageMinValue, storageMaxValue);
 
-        List<Thread> threads = new ArrayList<>();
+        ThreadPoolExecutor executor = new ThreadPoolExecutor(
+                producerCount + consumerCount,
+                producerCount + consumerCount,
+                0L,
+                TimeUnit.MILLISECONDS,
+                new LinkedBlockingQueue<>()
+        );
 
         log.info("Goods in storage: {}", storage.getItemsNumber());
         final Long startTime = System.currentTimeMillis();
 
         for (int i = 0; i < producerCount; i++) {
-            Thread thread = new Thread(new Producer(storage, produceLimit), "Producer-" + i);
-            threads.add(thread);
+            executor.execute(new Producer(storage, produceLimit));
         }
 
         for (int i = 0; i < consumerCount; i++) {
-            Thread thread = new Thread(new Consumer(storage, consumeLimit), "Consumer-" + i);
-            threads.add(thread);
+            executor.execute(new Consumer(storage, consumeLimit));
         }
 
-        for (Thread thread : threads) {
-            thread.start();
-            log.info("{} started", thread.getName());
-        }
-
+        executor.shutdown();
         try {
-            for (Thread thread : threads) thread.join();
+            if (executor.awaitTermination(1, TimeUnit.HOURS)) {
+                final Long endTime = System.currentTimeMillis();
+                log.info("Goods in storage after producing and consuming: {}", storage.getItemsNumber());
+                log.info("Time taken: {} ms", (endTime - startTime));
+            }
         } catch (InterruptedException e) {
-            log.error("Main thread was interrupted");
+            Thread.currentThread().interrupt();
+            log.error("Executor was interrupted");
+        } finally {
+            executor.shutdownNow();
+            log.info("Executor was shut down");
         }
-
-        final Long endTime = System.currentTimeMillis();
-        log.info("Goods in storage after producing and consuming: {}", storage.getItemsNumber());
-        log.info("Time taken: {} ms", (endTime - startTime));
     }
 }

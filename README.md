@@ -60,4 +60,4 @@ type of synchronization ensures thread safety and correct coordination between p
 ## Analysis
 
 - Results of the analysis of the program's execution saved as application.log file in the root directory of the project.
-- For analysis used multiplied operations (producing 100,000,000 and consuming 499,999,960) for observability .
+- For analysis used multiplied operations (producing 10,000,000 and consuming 49,999,960) for observability .
