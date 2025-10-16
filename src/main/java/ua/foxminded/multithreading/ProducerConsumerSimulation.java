@@ -18,9 +18,14 @@ public class ProducerConsumerSimulation {
     private final int producerCount;
     private final int consumerCount;
 
+    private final int coreCount = Runtime.getRuntime().availableProcessors();
+
     Storage storage;
 
-    public ProducerConsumerSimulation(int storageMinValue, int storageMaxValue, int produceLimit, int consumeLimit, int producerCount, int consumerCount) {
+    public ProducerConsumerSimulation(
+            int storageMinValue, int storageMaxValue,
+            int produceLimit, int consumeLimit,
+            int producerCount, int consumerCount) {
         this.storageMinValue = storageMinValue;
         this.storageMaxValue = storageMaxValue;
         this.produceLimit = produceLimit;
@@ -32,24 +37,29 @@ public class ProducerConsumerSimulation {
     public void run() {
 
         storage = new Storage(storageMinValue, storageMaxValue);
+        int queueCapacity = Math.max(1, (producerCount + consumerCount) - coreCount);
+
 
         ThreadPoolExecutor executor = new ThreadPoolExecutor(
-                producerCount + consumerCount,
-                producerCount + consumerCount,
-                0L,
-                TimeUnit.MILLISECONDS,
-                new LinkedBlockingQueue<>()
+                Math.max(1, Math.round((float) coreCount / 4)),
+                coreCount,
+                60L, //default is 60 seconds
+                TimeUnit.SECONDS,
+                new LinkedBlockingQueue<>(queueCapacity)
         );
+
+        log.info("Initial thread pool size: {}", executor.getCorePoolSize());
+        log.info("Maximum thread pool size: {}", executor.getMaximumPoolSize());
 
         log.info("Goods in storage: {}", storage.getItemsNumber());
         final Long startTime = System.currentTimeMillis();
 
-        for (int i = 0; i < producerCount; i++) {
-            executor.execute(new Producer(storage, produceLimit));
-        }
-
         for (int i = 0; i < consumerCount; i++) {
             executor.execute(new Consumer(storage, consumeLimit));
+        }
+
+        for (int i = 0; i < producerCount; i++) {
+            executor.execute(new Producer(storage, produceLimit));
         }
 
         executor.shutdown();

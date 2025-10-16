@@ -16,7 +16,6 @@ public class Consumer implements Runnable {
 
     @Override
     public void run() {
-        log.info("Consumer started in thread {}", Thread.currentThread());
         long startTime = System.currentTimeMillis();
         try {
             for (int i = 0; i < consumeLimit; i++) { // each consumer consumes 460 goods
