@@ -17,7 +17,9 @@ public class Producer implements Runnable {
 
     @Override
     public void run() {
+        long startTime = System.currentTimeMillis();
         try {
+
             for (int i = 0; i < produceLimit; i++) {
                 storage.addGood();
             }
@@ -25,5 +27,7 @@ public class Producer implements Runnable {
             Thread.currentThread().interrupt();
             log.error("Producer was interrupted");
         }
+        long endTime = System.currentTimeMillis();
+        log.info("Producer in thread {} produced {} goods in {} ms", Thread.currentThread(), produceLimit, (endTime - startTime));
     }
 }
