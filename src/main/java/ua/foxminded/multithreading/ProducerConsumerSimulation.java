@@ -3,8 +3,9 @@ package ua.foxminded.multithreading;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
-import java.util.ArrayList;
-import java.util.List;
+import java.util.concurrent.LinkedBlockingQueue;
+import java.util.concurrent.ThreadPoolExecutor;
+import java.util.concurrent.TimeUnit;
 
 public class ProducerConsumerSimulation {
 
@@ -17,9 +18,14 @@ public class ProducerConsumerSimulation {
     private final int producerCount;
     private final int consumerCount;
 
+    private final int coreCount = Runtime.getRuntime().availableProcessors();
+
     Storage storage;
 
-    public ProducerConsumerSimulation(int storageMinValue, int storageMaxValue, int produceLimit, int consumeLimit, int producerCount, int consumerCount) {
+    public ProducerConsumerSimulation(
+            int storageMinValue, int storageMaxValue,
+            int produceLimit, int consumeLimit,
+            int producerCount, int consumerCount) {
         this.storageMinValue = storageMinValue;
         this.storageMaxValue = storageMaxValue;
         this.produceLimit = produceLimit;
@@ -31,35 +37,44 @@ public class ProducerConsumerSimulation {
     public void run() {
 
         storage = new Storage(storageMinValue, storageMaxValue);
+        int queueCapacity = Math.max(1, (producerCount + consumerCount) - coreCount);
 
-        List<Thread> threads = new ArrayList<>();
+
+        ThreadPoolExecutor executor = new ThreadPoolExecutor(
+                Math.max(1, Math.round((float) coreCount / 4)),
+                coreCount,
+                60L, //default is 60 seconds
+                TimeUnit.SECONDS,
+                new LinkedBlockingQueue<>(queueCapacity)
+        );
+
+        log.info("Initial thread pool size: {}", executor.getCorePoolSize());
+        log.info("Maximum thread pool size: {}", executor.getMaximumPoolSize());
 
         log.info("Goods in storage: {}", storage.getItemsNumber());
         final Long startTime = System.currentTimeMillis();
 
-        for (int i = 0; i < producerCount; i++) {
-            Thread thread = new Thread(new Producer(storage, produceLimit), "Producer-" + i);
-            threads.add(thread);
-        }
-
         for (int i = 0; i < consumerCount; i++) {
-            Thread thread = new Thread(new Consumer(storage, consumeLimit), "Consumer-" + i);
-            threads.add(thread);
+            executor.execute(new Consumer(storage, consumeLimit));
         }
 
-        for (Thread thread : threads) {
-            thread.start();
-            log.info("{} started", thread.getName());
+        for (int i = 0; i < producerCount; i++) {
+            executor.execute(new Producer(storage, produceLimit));
         }
 
+        executor.shutdown();
         try {
-            for (Thread thread : threads) thread.join();
+            if (executor.awaitTermination(1, TimeUnit.HOURS)) {
+                final Long endTime = System.currentTimeMillis();
+                log.info("Goods in storage after producing and consuming: {}", storage.getItemsNumber());
+                log.info("Time taken: {} ms", (endTime - startTime));
+            }
         } catch (InterruptedException e) {
-            log.error("Main thread was interrupted");
+            Thread.currentThread().interrupt();
+            log.error("Executor was interrupted");
+        } finally {
+            executor.shutdownNow();
+            log.info("Executor was shut down");
         }
-
-        final Long endTime = System.currentTimeMillis();
-        log.info("Goods in storage after producing and consuming: {}", storage.getItemsNumber());
-        log.info("Time taken: {} ms", (endTime - startTime));
     }
 }

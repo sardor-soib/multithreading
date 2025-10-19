@@ -7,7 +7,7 @@ public class Consumer implements Runnable {
 
     private final Storage storage;
     private final int consumeLimit; // max goods a consumer can consume
-    Logger logger = LoggerFactory.getLogger(Consumer.class);
+    Logger log = LoggerFactory.getLogger(Consumer.class);
 
     Consumer(Storage storage, int consumeLimit) {
         this.storage = storage;
@@ -16,14 +16,16 @@ public class Consumer implements Runnable {
 
     @Override
     public void run() {
-
+        long startTime = System.currentTimeMillis();
         try {
             for (int i = 0; i < consumeLimit; i++) { // each consumer consumes 460 goods
                 storage.getGood();
             }
         } catch (InterruptedException e) {
             Thread.currentThread().interrupt();
-            logger.error("Consumer was interrupted");
+            log.error("Consumer was interrupted");
         }
+        long endTime = System.currentTimeMillis();
+        log.info("Consumer in thread {} consumed {} goods in {} ms", Thread.currentThread(), consumeLimit, (endTime - startTime));
     }
 }
