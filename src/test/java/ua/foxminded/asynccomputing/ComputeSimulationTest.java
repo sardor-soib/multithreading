@@ -17,7 +17,6 @@ class ComputeSimulationTest {
     @Test
     void testFutureReturnsCorrectResult() throws ExecutionException, InterruptedException {
         ExecutorService executor = Executors.newFixedThreadPool(THREAD_COUNT);
-        // use a small bound so the task is likely to finish quickly
         ComputationTask task = new ComputationTask(1, 0);
 
         Future<Long> future = executor.submit(task);
@@ -58,7 +57,6 @@ class ComputeSimulationTest {
     @Test
     @Timeout(15)
     void testSimulationCompletesAllTasksWithinTimeout() {
-        // Use small sleep bound so tasks are likely to finish within timeout
         ComputeSimulation simulation = new ComputeSimulation(THREAD_COUNT, TASK_COUNT, TIMEOUT_SECONDS, 1);
 
         assertDoesNotThrow(simulation::simulateComputation);
@@ -67,10 +65,7 @@ class ComputeSimulationTest {
     @Test
     @Timeout(15)
     void testSimulationHandlesTaskTimeouts() {
-        // Configure a short overall timeout and larger sleep bound to force some timeouts
         ComputeSimulation simulation = new ComputeSimulation(THREAD_COUNT, TASK_COUNT, 1, SLEEP_TIME_BOUND);
-
-        // Simulation should finish (it cancels timed-out tasks internally)
         assertDoesNotThrow(simulation::simulateComputation);
     }
 
@@ -132,13 +127,11 @@ class ComputeSimulationTest {
     @Test
     @Timeout(10)
     void testAllTasksCompleteWhenUnderTimeout() {
-        // All tasks likely finish because bound is <= timeout
         ComputeSimulation simulation = new ComputeSimulation(THREAD_COUNT, TASK_COUNT, TIMEOUT_SECONDS, 2);
 
         assertDoesNotThrow(simulation::simulateComputation);
     }
 
-    // Blocking callable used to simulate long-running tasks in tests
     static class BlockingCallable implements Callable<Long> {
         @Override
         public Long call() throws InterruptedException {
