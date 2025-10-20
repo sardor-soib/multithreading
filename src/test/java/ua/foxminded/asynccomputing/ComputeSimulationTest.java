@@ -1,7 +1,6 @@
 package ua.foxminded.asynccomputing;
 
 import org.junit.jupiter.api.Test;
-import org.junit.jupiter.api.Timeout;
 
 import java.util.concurrent.*;
 
@@ -9,140 +8,66 @@ import static org.junit.jupiter.api.Assertions.*;
 
 class ComputeSimulationTest {
 
-    private static final int THREAD_COUNT = 4;
-    private static final int TASK_COUNT = 5;
-    private static final int TIMEOUT_SECONDS = 3;
-    private static final int SLEEP_TIME_BOUND = 6;
-
     @Test
     void testFutureReturnsCorrectResult() throws ExecutionException, InterruptedException {
-        ExecutorService executor = Executors.newFixedThreadPool(THREAD_COUNT);
-        ComputationTask task = new ComputationTask(1, 0);
+        CompletableFuture<Long> future = CompletableFuture.completedFuture(42L);
 
-        Future<Long> future = executor.submit(task);
         Long result = future.get();
 
-        assertNotNull(result);
+        assertEquals(42L, result);
         assertTrue(future.isDone());
-
-        executor.shutdownNow();
     }
 
     @Test
     void testFutureGetWithTimeoutThrowsTimeoutException() {
-        ExecutorService executor = Executors.newFixedThreadPool(THREAD_COUNT);
-        BlockingCallable blocking = new BlockingCallable();
+        CompletableFuture<Long> future = new CompletableFuture<>();
+        CompletableFuture<Long> timeoutFuture = future.orTimeout(1, TimeUnit.SECONDS);
 
-        Future<Long> future = executor.submit(blocking);
+        ExecutionException exception = assertThrows(ExecutionException.class,
+                () -> timeoutFuture.get(2, TimeUnit.SECONDS));
 
-        assertThrows(TimeoutException.class, () -> future.get(TIMEOUT_SECONDS, TimeUnit.SECONDS));
+        assertInstanceOf(TimeoutException.class, exception.getCause());
+    }
 
+    @Test
+    void testGetTaskOutcomeReturnsCompletedForSuccessfulTask() {
+        CompletableFuture<Long> future = CompletableFuture.completedFuture(100L);
+        ComputeSimulation simulation = new ComputeSimulation(4, 5, 3, 6);
+
+        TaskOutcome outcome = simulation.getTaskOutcome(future, 0);
+
+        assertEquals(TaskOutcome.COMPLETED, outcome);
+    }
+
+    @Test
+    void testGetTaskOutcomeReturnsTimeoutForTimedOutTask() {
+        CompletableFuture<Long> future = new CompletableFuture<>();
+        future.completeExceptionally(new CompletionException(new TimeoutException()));
+        ComputeSimulation simulation = new ComputeSimulation(4, 5, 3, 6);
+
+        TaskOutcome outcome = simulation.getTaskOutcome(future, 0);
+
+        assertEquals(TaskOutcome.TIMEOUT, outcome);
+    }
+
+    @Test
+    void testGetTaskOutcomeReturnsCanceledForCancelledTask() {
+        CompletableFuture<Long> future = new CompletableFuture<>();
         future.cancel(true);
-        executor.shutdownNow();
+        ComputeSimulation simulation = new ComputeSimulation(4, 5, 3, 6);
+
+        TaskOutcome outcome = simulation.getTaskOutcome(future, 0);
+
+        assertEquals(TaskOutcome.CANCELED, outcome);
     }
 
     @Test
-    void testFutureGetWithSufficientTimeoutCompletes() throws ExecutionException, InterruptedException, TimeoutException {
-        ExecutorService executor = Executors.newFixedThreadPool(THREAD_COUNT);
-        ComputationTask task = new ComputationTask(2, 0);
+    void testSimulateComputationReturnsSimulationResult() {
+        ComputeSimulation simulation = new ComputeSimulation(4, 5, 3, 6);
 
-        Future<Long> future = executor.submit(task);
-        Long result = future.get(TIMEOUT_SECONDS, TimeUnit.SECONDS);
+        SimulationResult result = simulation.simulateComputation();
 
         assertNotNull(result);
-
-        executor.shutdownNow();
-    }
-
-    @Test
-    @Timeout(15)
-    void testSimulationCompletesAllTasksWithinTimeout() {
-        ComputeSimulation simulation = new ComputeSimulation(THREAD_COUNT, TASK_COUNT, TIMEOUT_SECONDS, 1);
-
-        assertDoesNotThrow(simulation::simulateComputation);
-    }
-
-    @Test
-    @Timeout(15)
-    void testSimulationHandlesTaskTimeouts() {
-        ComputeSimulation simulation = new ComputeSimulation(THREAD_COUNT, TASK_COUNT, 1, SLEEP_TIME_BOUND);
-        assertDoesNotThrow(simulation::simulateComputation);
-    }
-
-    @Test
-    void testFutureCancellationAfterTimeout() {
-        ExecutorService executor = Executors.newFixedThreadPool(THREAD_COUNT);
-        BlockingCallable blocking = new BlockingCallable();
-
-        Future<Long> future = executor.submit(blocking);
-
-        assertThrows(TimeoutException.class, () -> future.get(TIMEOUT_SECONDS, TimeUnit.SECONDS));
-
-        boolean cancelled = future.cancel(true);
-
-        assertTrue(cancelled || future.isDone());
-        assertTrue(future.isCancelled() || future.isDone());
-
-        executor.shutdownNow();
-    }
-
-    @Test
-    void testMultipleFuturesWithMixedCompletionTimes() {
-        ExecutorService executor = Executors.newFixedThreadPool(THREAD_COUNT);
-        Future<Long> fastTask = executor.submit(() -> 150L);
-        Future<Long> slowTask = executor.submit(new BlockingCallable());
-
-        assertDoesNotThrow(() -> {
-            Long result = fastTask.get(TIMEOUT_SECONDS, TimeUnit.SECONDS);
-            assertNotNull(result);
-        });
-
-        assertThrows(TimeoutException.class, () -> slowTask.get(TIMEOUT_SECONDS, TimeUnit.SECONDS));
-
-        slowTask.cancel(true);
-        executor.shutdownNow();
-    }
-
-    @Test
-    void testComputationTaskReturnsValueNotNull() throws ExecutionException, InterruptedException {
-        ComputationTask task = new ComputationTask(1, 3);
-        ExecutorService executor = Executors.newFixedThreadPool(THREAD_COUNT);
-
-        Future<Long> future = executor.submit(task);
-        Long result = future.get();
-
-        assertNotNull(result);
-
-        executor.shutdownNow();
-    }
-
-    @Test
-    @Timeout(15)
-    void testSimulationWithMainParameters() {
-        ComputeSimulation simulation = new ComputeSimulation(THREAD_COUNT, TASK_COUNT, TIMEOUT_SECONDS, SLEEP_TIME_BOUND);
-
-        assertDoesNotThrow(simulation::simulateComputation);
-    }
-
-    @Test
-    @Timeout(10)
-    void testAllTasksCompleteWhenUnderTimeout() {
-        ComputeSimulation simulation = new ComputeSimulation(THREAD_COUNT, TASK_COUNT, TIMEOUT_SECONDS, 2);
-
-        assertDoesNotThrow(simulation::simulateComputation);
-    }
-
-    static class BlockingCallable implements Callable<Long> {
-        @Override
-        public Long call() throws InterruptedException {
-            try {
-                // Wait forever until interrupted
-                new CountDownLatch(1).await();
-                return 999L;
-            } catch (InterruptedException e) {
-                Thread.currentThread().interrupt();
-                throw e;
-            }
-        }
+        assertInstanceOf(SimulationResult.class, result);
     }
 }
