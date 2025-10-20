@@ -3,8 +3,6 @@ package ua.foxminded.asynccomputing;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
-import java.util.ArrayList;
-import java.util.List;
 import java.util.concurrent.*;
 
 public class ComputeSimulation {
@@ -27,27 +25,15 @@ public class ComputeSimulation {
         ThreadPoolExecutor executor = (ThreadPoolExecutor) Executors.newFixedThreadPool(threadCount);
 
         long startTime = System.currentTimeMillis();
-        List<Future<Long>> futures = new ArrayList<>();
-        List<Long> submissionTimes = new ArrayList<>();
         int canceledTasks = 0;
         int completedTasks = 0;
 
         log.info("Starting {} tasks with {} threads", taskCount, threadCount);
 
         for (int i = 0; i < taskCount; i++) {
-            submissionTimes.add(System.currentTimeMillis());
             Future<Long> future = executor.submit(new ComputationTask(sleepTimeBound, i));
-            futures.add(future);
-        }
-
-        for (int i = 0; i < futures.size(); i++) {
-            Future<Long> future = futures.get(i);
-
-            long elapsedTime = System.currentTimeMillis() - submissionTimes.get(i);
-            long remainingTimeout = Math.max(0, (timeOut * 1000L) - elapsedTime);
-
             try {
-                Long result = future.get(remainingTimeout, TimeUnit.MILLISECONDS);
+                Long result = future.get(timeOut, TimeUnit.SECONDS);
                 log.info("Task {} completed with result: {}", i, result);
                 completedTasks++;
             } catch (TimeoutException e) {
