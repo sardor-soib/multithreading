@@ -47,6 +47,7 @@ public class ProducerConsumerSimulation {
                 TimeUnit.SECONDS,
                 new LinkedBlockingQueue<>(queueCapacity)
         );
+        executor.allowCoreThreadTimeOut(true);
 
         log.info("Initial thread pool size: {}", executor.getCorePoolSize());
         log.info("Maximum thread pool size: {}", executor.getMaximumPoolSize());

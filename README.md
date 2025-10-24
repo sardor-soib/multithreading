@@ -1,13 +1,22 @@
-# Multithreading Producer-Consumer Example
+# Multithreading
+
+## Producer-Consumer Example
 
 This project demonstrates a classic Producer-Consumer problem using Java multithreading. Producers add goods to a shared
 storage, while consumers remove goods. Synchronization ensures thread safety and correct coordination.
 
-## Features
-
 - Multiple producer and consumer threads
 - Thread-safe storage using `synchronized`, `wait()`, and `notifyAll()`
 - Logging with SLF4J and Logback
+
+## Async computing
+
+This project can be adapted to perform production and consumption asynchronously using Java concurrency utilities.
+
+Operational notes:
+
+- Used a `ThreadPoolExecutor` with a bounded queue to avoid unbounded memory growth.
+- Monitoring pools and queue via logs; implemented graceful shutdown (`shutdown()` / `awaitTermination()`).
 
 ## Build & Run
 
@@ -19,6 +28,12 @@ storage, while consumers remove goods. Synchronization ensures thread safety and
 2. **Run the application:**
    ```
    mvn exec:java -Dexec.mainClass=ua.foxminded.multithreading.Main
+   mvn exec:java -Dexec.mainClass=ua.foxminded.asynccomputing.Main (for async version)
+   ```
+
+3. **Run tests:**
+   ```
+   mvn test
    ```
 
 ## Synchronization
@@ -40,13 +55,6 @@ type of synchronization ensures thread safety and correct coordination between p
 - Java 17+
 - Maven
 
-## Project Structure
-
-- `Producer.java` — Producer thread implementation (each producer produces 100 goods)
-- `Consumer.java` — Consumer thread implementation
-- `Storage.java` — Shared storage with synchronization
-- `Main.java` — Entry point to start the simulation
-
 ## Logging
 
 - Uses SLF4J API with Logback as the implementation.
@@ -54,10 +62,8 @@ type of synchronization ensures thread safety and correct coordination between p
 
 ## Testing
 
-- Includes JUnit 5 tests to verify correct producer-consumer behavior.
-- Example: 10 producers and 2 consumers, with assertions on final storage state.
+- Includes JUnit tests to verify correct behavior.
 
 ## Analysis
 
 - Results of the analysis of the program's execution saved as application.log file in the root directory of the project.
-- For analysis used multiplied operations (producing 10,000,000 and consuming 49,999,960) for observability .
