@@ -9,27 +9,6 @@ import static org.junit.jupiter.api.Assertions.*;
 class ComputeSimulationTest {
 
     @Test
-    void testFutureReturnsCorrectResult() throws ExecutionException, InterruptedException {
-        CompletableFuture<Long> future = CompletableFuture.completedFuture(42L);
-
-        Long result = future.get();
-
-        assertEquals(42L, result);
-        assertTrue(future.isDone());
-    }
-
-    @Test
-    void testFutureGetWithTimeoutThrowsTimeoutException() {
-        CompletableFuture<Long> future = new CompletableFuture<>();
-        CompletableFuture<Long> timeoutFuture = future.orTimeout(1, TimeUnit.SECONDS);
-
-        ExecutionException exception = assertThrows(ExecutionException.class,
-                () -> timeoutFuture.get(2, TimeUnit.SECONDS));
-
-        assertInstanceOf(TimeoutException.class, exception.getCause());
-    }
-
-    @Test
     void testGetTaskOutcomeReturnsCompletedForSuccessfulTask() {
         CompletableFuture<Long> future = CompletableFuture.completedFuture(100L);
         ComputeSimulation simulation = new ComputeSimulation(4, 5, 3, 6);
